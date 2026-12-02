@@ -1,13 +1,13 @@
 import { weekStart, mondaysBetween, isoWeek, firstMondayOfIsoYear, lastMondayOfIsoYear, todayKey, addDays } from './week.js';
-import { round2 } from './activities.js';
+import { round2, applyDailyCaps } from './activities.js';
 
 // { uid: { mondayKey: points } }
 export function pointsByUserWeek(activities) {
   const out = {};
-  for (const a of activities) {
+  for (const a of applyDailyCaps(activities)) {
     const m = weekStart(a.date);
     out[a.uid] ??= {};
-    out[a.uid][m] = round2((out[a.uid][m] || 0) + (Number(a.points) || 0));
+    out[a.uid][m] = round2((out[a.uid][m] || 0) + a.counted);
   }
   return out;
 }

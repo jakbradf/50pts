@@ -5,7 +5,7 @@ import { TopBar, Avatar, ProgressRing, Bar } from '../components/ui';
 import ActivityRow from '../components/ActivityRow';
 import { signOut } from '../firebase/auth';
 import { todayKey, weekStart, isoWeek, weekRangeLabel, daysLeftInWeek } from '../lib/week';
-import { formatPoints, round2 } from '../lib/activities';
+import { formatPoints, round2, sumCounted, applyDailyCaps } from '../lib/activities';
 
 export default function Home() {
   const { user } = useAuth();
@@ -16,7 +16,7 @@ export default function Home() {
   const today = todayKey();
   const monday = weekStart(today);
   const thisWeek = activities.filter((a) => weekStart(a.date) === monday);
-  const points = round2(thisWeek.reduce((s, a) => s + (Number(a.points) || 0), 0));
+  const points = sumCounted(thisWeek);
   const target = groups.length ? Math.max(...groups.map((g) => g.target ?? 50)) : 50;
   const toGo = Math.max(0, round2(target - points));
   const days = daysLeftInWeek(today);
@@ -88,7 +88,7 @@ export default function Home() {
           <div className="card card-tight">
             {loading ? <div className="empty">Loading…</div>
               : activities.length === 0 ? <div className="empty">No activities yet. Log your first one below.</div>
-              : activities.slice(0, 6).map((a) => <ActivityRow key={a.id} a={a} />)}
+              : applyDailyCaps(activities).slice(0, 6).map((a) => <ActivityRow key={a.id} a={a} />)}
           </div>
         </section>
       </main>

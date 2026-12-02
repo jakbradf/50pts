@@ -3,19 +3,19 @@ import { useMyActivities } from '../hooks/data';
 import { TopBar, Loading } from '../components/ui';
 import ActivityRow from '../components/ActivityRow';
 import { weekStart, isoWeek, weekRangeLabel } from '../lib/week';
-import { formatPoints } from '../lib/activities';
+import { formatPoints, applyDailyCaps } from '../lib/activities';
 
 export default function Activities() {
   const { user } = useAuth();
   const { list, loading } = useMyActivities(user.uid);
 
   const weeks = [];
-  for (const a of list) {
+  for (const a of applyDailyCaps(list)) {
     const m = weekStart(a.date);
     let w = weeks.find((x) => x.monday === m);
     if (!w) { w = { monday: m, items: [], points: 0 }; weeks.push(w); }
     w.items.push(a);
-    w.points += Number(a.points) || 0;
+    w.points += a.counted;
   }
 
   return (

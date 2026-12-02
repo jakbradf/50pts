@@ -3,7 +3,7 @@ export const ACTIVITY_TYPES = [
   { key: 'running', name: 'Running', unit: 'km', pointsPerUnit: 1, icon: '🏃' },
   { key: 'walking', name: 'Walking', unit: 'km', pointsPerUnit: 1, icon: '🚶' },
   { key: 'cycling', name: 'Cycling', unit: 'km', pointsPerUnit: 0.5, icon: '🚴' },
-  { key: 'weights', name: 'Weight lifting', unit: 'h', pointsPerUnit: 7.5, icon: '🏋️' },
+  { key: 'weights', name: 'Weight lifting', unit: 'h', pointsPerUnit: 7.5, icon: '🏋️', dailyCap: 7.5 },
   { key: 'elliptical', name: 'Elliptical', unit: 'h', pointsPerUnit: 7.5, icon: '⚙️' },
   { key: 'padel', name: 'Padel', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
   { key: 'tennis', name: 'Tennis', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
@@ -16,6 +16,33 @@ export const CUSTOM_KEY = 'custom';
 
 export function getActivityType(key) {
   return ACTIVITY_TYPES.find((t) => t.key === key) || null;
+}
+
+/*
+ * Apply per-day caps (weight lifting: max 7.5 pts per person per day).
+ * Returns copies with `counted` = points that count toward targets. Sessions on the
+ * same day fill the cap in the order they were logged.
+ */
+export function applyDailyCaps(activities) {
+  const used = {};
+  const order = [...activities].sort((a, b) =>
+    a.date.localeCompare(b.date) || ((a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)));
+  const counted = new Map();
+  for (const a of order) {
+    const cap = getActivityType(a.type)?.dailyCap;
+    const pts = Number(a.points) || 0;
+    if (cap == null) { counted.set(a, pts); continue; }
+    const k = `${a.uid}|${a.date}|${a.type}`;
+    const left = Math.max(0, cap - (used[k] || 0));
+    const c = Math.min(pts, left);
+    used[k] = (used[k] || 0) + c;
+    counted.set(a, round2(c));
+  }
+  return activities.map((a) => ({ ...a, counted: counted.get(a) }));
+}
+
+export function sumCounted(activities) {
+  return round2(applyDailyCaps(activities).reduce((s, a) => s + a.counted, 0));
 }
 
 export function round1(x) {

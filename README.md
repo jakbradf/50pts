@@ -11,7 +11,8 @@ Live: https://50pts.bradford.no
 |---|---|
 | Running, walking | 1 per km |
 | Cycling | 0.5 per km |
-| Weight lifting, elliptical, padel, tennis, badminton, football | 7.5 per hour |
+| Weight lifting | 7.5 per hour, max 7.5 per day |
+| Elliptical, padel, tennis, badminton, football | 7.5 per hour |
 | Swimming | 10 per hour |
 | Custom | your own activity, metric and points per unit |
 

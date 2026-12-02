@@ -81,3 +81,16 @@ test('quarter points are charged exactly', () => {
   assert.equal(s.members[0].weeks[0].shortfall, 6.75);
   assert.equal(s.pot, 675);
 });
+
+test('weight lifting counts max 7.5 pts per person per day', () => {
+  const group = { target: 50, penaltyPerPoint: 100, startWeek: '2026-11-23', memberIds: ['j'], members: { j: { joinedWeek: '2026-11-23' } } };
+  const acts = [
+    { uid: 'j', date: '2026-11-24', type: 'weights', points: 15, createdAt: { seconds: 1 } }, // 2 h -> 7.5
+    { uid: 'j', date: '2026-11-24', type: 'weights', points: 7.5, createdAt: { seconds: 2 } }, // same day -> 0
+    { uid: 'j', date: '2026-11-25', type: 'weights', points: 3.75, createdAt: { seconds: 3 } }, // 30 min -> 3.75
+    { uid: 'j', date: '2026-11-24', type: 'running', points: 10, createdAt: { seconds: 4 } }, // not capped
+  ];
+  const s = groupStandings(group, acts, { today: '2026-12-02' });
+  assert.equal(s.members[0].weeks[0].points, 21.25);
+  assert.equal(s.members[0].weeks[0].penalty, 2875);
+});

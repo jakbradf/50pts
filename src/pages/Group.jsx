@@ -6,7 +6,7 @@ import { TopBar, Avatar, Bar, Loading } from '../components/ui';
 import ActivityRow from '../components/ActivityRow';
 import { updateGroup, leaveGroup } from '../firebase/data';
 import { groupStandings, weekResult, formatMoney } from '../lib/standings';
-import { formatPoints } from '../lib/activities';
+import { formatPoints, applyDailyCaps } from '../lib/activities';
 import { todayKey, weekStart, addDays, isoWeek, weekRangeLabel, firstMondayOfIsoYear, daysLeftInWeek } from '../lib/week';
 
 const TABS = [['week', 'Week'], ['history', 'History'], ['pot', 'Pot'], ['group', 'Group']];
@@ -24,7 +24,7 @@ function WeekTab({ group, standings, activities, uid }) {
   }).sort((a, b) => b.points - a.points);
 
   const names = Object.fromEntries(standings.members.map((m) => [m.uid, m.name]));
-  const weekActs = activities.filter((a) => weekStart(a.date) === monday);
+  const weekActs = applyDailyCaps(activities).filter((a) => weekStart(a.date) === monday);
   const days = daysLeftInWeek();
 
   return (

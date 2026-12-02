@@ -97,7 +97,7 @@ function LogForm({ existing, customTypes, user }) {
             <button key={t.key} className={`type-btn${f.typeKey === t.key ? ' active' : ''}`} onClick={() => set({ typeKey: t.key })}>
               <span className="ico">{t.icon}</span>
               <span className="nm">{t.name}</span>
-              <span className="rt">{formatPoints(t.pointsPerUnit)} / {t.unit === 'h' ? 'h' : t.unit}</span>
+              <span className="rt">{formatPoints(t.pointsPerUnit)} / {t.unit === 'h' ? 'h' : t.unit}{t.dailyCap != null ? `, max ${formatPoints(t.dailyCap)}/day` : ''}</span>
             </button>
           ))}
           <button className={`type-btn${isNewCustom ? ' active' : ''}`} onClick={() => set({ typeKey: CUSTOM_KEY })}>
@@ -190,6 +190,9 @@ function LogForm({ existing, customTypes, user }) {
             <span style={{ fontWeight: 700 }}>Points</span>
             <span className="big num">{formatPoints(points)}</span>
           </div>
+          {type?.dailyCap != null && (
+            <p className="hint">{type.name} counts for max {formatPoints(type.dailyCap)} pts per day, however long the session.</p>
+          )}
           <button className="btn btn-primary btn-full" onClick={save} disabled={!valid}>
             {existing ? 'Save changes' : 'Save activity'}
           </button>
