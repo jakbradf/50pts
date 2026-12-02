@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>50PTS</title>
+  <script>
+    // Redirect to index.html, encoding the path as a query param so the SPA can restore it
+    var l = window.location;
+    l.replace(
+      l.protocol + '//' + l.host + '/?/' +
+      l.pathname.slice(1).replace(/&/g, '~and~') +
+      (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+      l.hash
+    );
+  </script>
+</head>
+</html>

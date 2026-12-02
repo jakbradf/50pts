@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { weekStart, isoWeek, addDays, daysLeftInWeek, firstMondayOfIsoYear } from './week.js';
+import { calcPoints, formatAmount, ACTIVITY_TYPES } from './activities.js';
+import { groupStandings } from './standings.js';
+
+test('weeks run Monday to Sunday', () => {
+  assert.equal(weekStart('2026-12-02'), '2026-11-30'); // Wed -> Mon
+  assert.equal(weekStart('2026-12-06'), '2026-11-30'); // Sun -> Mon
+  assert.equal(weekStart('2026-11-30'), '2026-11-30');
+  assert.equal(daysLeftInWeek('2026-12-06'), 1);
+  assert.equal(daysLeftInWeek('2026-11-30'), 7);
+});
+
+test('ISO weeks, including across New Year and DST', () => {
+  assert.deepEqual(isoWeek('2026-12-02'), { year: 2026, week: 49 });
+  assert.deepEqual(isoWeek('2027-01-01'), { year: 2026, week: 53 });
+  assert.deepEqual(isoWeek('2026-03-30'), { year: 2026, week: 14 });
+  assert.equal(firstMondayOfIsoYear(2027), '2027-01-04');
+  assert.equal(addDays('2026-03-28', 2), '2026-03-30'); // over DST switch
+});
+
+test('points per activity match the rules', () => {
+  const pts = Object.fromEntries(ACTIVITY_TYPES.map((t) => [t.key, t.pointsPerUnit]));
+  assert.equal(calcPoints(10, pts.running), 10);
+  assert.equal(calcPoints(20, pts.cycling), 10);
+  assert.equal(calcPoints(1, pts.weights), 7.5);
+  assert.equal(calcPoints(1.5, pts.padel), 11.25);
+  assert.equal(calcPoints(0.75, pts.swimming), 7.5);
+  assert.equal(formatAmount(1.5, 'h'), '1 h 30 min');
+  assert.equal(formatAmount(0.75, 'h'), '45 min');
+});
+
+test('penalties: 100 per missing point in completed weeks, current week not charged', () => {
+  const group = {
+    target: 50, penaltyPerPoint: 100, startWeek: '2026-11-16',
+    memberIds: ['j', 'm'],
+    members: { j: { name: 'Jakob', joinedWeek: '2026-11-16' }, m: { name: 'Magnus', joinedWeek: '2026-11-23' } },
+  };
+  const acts = [
+    { uid: 'j', date: '2026-11-17', points: 30 },   // wk 47: 30 -> short 20 -> 2000
+    { uid: 'j', date: '2026-11-22', points: 25 },   // wk 47 now 55 -> 0
+    { uid: 'j', date: '2026-11-24', points: 47.5 }, // wk 48: short 2.5 -> 250
+    { uid: 'm', date: '2026-11-16', points: 10 },   // before Magnus joined: ignored for penalty
+    { uid: 'm', date: '2026-11-29', points: 50 },   // wk 48: reached (Sunday)
+    { uid: 'm', date: '2026-12-01', points: 12 },   // current week: live only
+  ];
+  const s = groupStandings(group, acts, { today: '2026-12-02' });
+  const j = s.members.find((x) => x.uid === 'j');
+  const m = s.members.find((x) => x.uid === 'm');
+  assert.deepEqual(j.weeks.map((w) => [w.monday, w.points, w.penalty]), [['2026-11-16', 55, 0], ['2026-11-23', 47.5, 250]]);
+  assert.equal(j.totalPenalty, 250);
+  assert.deepEqual(m.weeks.map((w) => w.monday), ['2026-11-23']);
+  assert.equal(m.totalPenalty, 0);
+  assert.equal(m.current.points, 12);
+  assert.equal(m.current.shortfall, 38);
+  assert.equal(s.pot, 250);
+  assert.equal(s.share, 125);
+  assert.equal(groupStandings({ ...group }, [...acts, { uid: 'm', date: '2026-11-25', points: -49 }], { today: '2026-12-02' }).share, 2575);
+  assert.equal(j.netAtYearEnd, -125);
+  assert.equal(m.netAtYearEnd, 125);
+  assert.deepEqual(s.historyWeeks, ['2026-11-23', '2026-11-16']);
+});
+
+test('a brand-new group charges nothing', () => {
+  const group = { memberIds: ['j'], members: { j: { joinedWeek: '2026-11-30' } }, startWeek: '2026-11-30' };
+  const s = groupStandings(group, [], { today: '2026-12-02' });
+  assert.equal(s.pot, 0);
+  assert.equal(s.members[0].weeks.length, 0);
+  assert.equal(s.members[0].current.shortfall, 50);
+});
+
+test('quarter points are charged exactly', () => {
+  const group = { target: 50, penaltyPerPoint: 100, startWeek: '2026-11-23', memberIds: ['j'], members: { j: { joinedWeek: '2026-11-23' } } };
+  const acts = [
+    { uid: 'j', date: '2026-11-24', points: 10 },
+    { uid: 'j', date: '2026-11-26', points: 11.25 }, // 1.5 h football
+    { uid: 'j', date: '2026-11-29', points: 22 },
+  ];
+  const s = groupStandings(group, acts, { today: '2026-12-02' });
+  assert.equal(s.members[0].weeks[0].shortfall, 6.75);
+  assert.equal(s.pot, 675);
+});
