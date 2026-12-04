@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useMyActivities, useUserDoc } from '../hooks/data';
 import { TopBar, Loading } from '../components/ui';
 import { saveActivity, deleteActivity, saveCustomTypes } from '../firebase/data';
-import { ACTIVITY_TYPES, CUSTOM_KEY, calcPoints, formatPoints, round2 } from '../lib/activities';
+import { ACTIVITY_TYPES, CUSTOM_KEY, calcPoints, pointsForType, formatPoints, round2 } from '../lib/activities';
 import { todayKey, addDays, dayLabel } from '../lib/week';
 
 const num = (v) => {
@@ -35,7 +35,7 @@ function initialState(existing) {
   };
 }
 
-function LogForm({ existing, customTypes, user }) {
+function LogForm({ existing, customTypes, user, myActivities }) {
   const navigate = useNavigate();
   const [f, setF] = useState(() => initialState(existing));
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
@@ -52,9 +52,18 @@ function LogForm({ existing, customTypes, user }) {
   } else if (type) {
     unit = type.unit; ppu = type.pointsPerUnit; name = type.name;
     amount = type.unit === 'h' ? num(f.hours) + num(f.minutes) / 60 : type.unit === 'km' ? num(f.km) : num(f.cAmount);
+    if (type.unit === 'steps') amount = Math.floor(amount);
   }
-  const points = calcPoints(amount, ppu);
-  const valid = amount > 0 && ppu >= 0 && (!isNewCustom || (name && unit && f.cPpu !== ''));
+  // Steps add up per day: show what this entry adds on top of what's already logged that day.
+  const sameDayAmount = type?.dailyTotal
+    ? myActivities.filter((a) => a.type === type.key && a.date === f.date && a.id !== existing?.id)
+      .reduce((s, a) => s + (Number(a.amount) || 0), 0)
+    : 0;
+  const points = isNewCustom ? calcPoints(amount, ppu) : pointsForType(type, amount);
+  const addsPoints = type?.dailyTotal
+    ? round2(type.pointsFor(sameDayAmount + amount) - type.pointsFor(sameDayAmount))
+    : points;
+  const valid = amount > 0 && (type?.pointsFor || ppu >= 0) && (!isNewCustom || (name && unit && f.cPpu !== ''));
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(todayKey(), -i)), []);
 
@@ -66,7 +75,7 @@ function LogForm({ existing, customTypes, user }) {
       saveCustomTypes(user.uid, [...customTypes, { key: typeKey, name, unit, pointsPerUnit: ppu }]);
     }
     saveActivity({
-      date: f.date, type: typeKey, name, unit, amount: round2(amount), pointsPerUnit: ppu, points, note: f.note.trim(),
+      date: f.date, type: typeKey, name, unit, amount: round2(amount), pointsPerUnit: ppu ?? null, points, note: f.note.trim(),
     }, user, existing?.id);
     navigate(-1);
   };
@@ -97,7 +106,7 @@ function LogForm({ existing, customTypes, user }) {
             <button key={t.key} className={`type-btn${f.typeKey === t.key ? ' active' : ''}`} onClick={() => set({ typeKey: t.key })}>
               <span className="ico">{t.icon}</span>
               <span className="nm">{t.name}</span>
-              <span className="rt">{formatPoints(t.pointsPerUnit)} / {t.unit === 'h' ? 'h' : t.unit}{t.dailyCap != null ? `, max ${formatPoints(t.dailyCap)}/day` : ''}</span>
+              <span className="rt">{t.rateLabel || `${formatPoints(t.pointsPerUnit)} / ${t.unit}`}{t.dailyCap != null ? `, max ${formatPoints(t.dailyCap)}/day` : ''}</span>
             </button>
           ))}
           <button className={`type-btn${isNewCustom ? ' active' : ''}`} onClick={() => set({ typeKey: CUSTOM_KEY })}>
@@ -138,6 +147,22 @@ function LogForm({ existing, customTypes, user }) {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {type?.unit === 'steps' && (
+        <div className="field">
+          <span className="label">Steps</span>
+          <div className="input-suffix">
+            <input className="input input-big" inputMode="numeric" placeholder="0" value={f.cAmount} onChange={(e) => set({ cAmount: e.target.value.replace(/\D/g, '') })} autoFocus />
+            <span>steps</span>
+          </div>
+          <div className="chips">
+            {[15000, 20000, 25000, 30000].map((n) => (
+              <button key={n} className="chip" onClick={() => set({ cAmount: String(n) })}>{n.toLocaleString('nb-NO')}</button>
+            ))}
+          </div>
+          <p className="hint">Nothing below 15 000. 15 000 steps = 5 pts, then +2.5 pts for every full 5 000 more. Steps logged the same day are added together.</p>
         </div>
       )}
 
@@ -188,8 +213,14 @@ function LogForm({ existing, customTypes, user }) {
           </div>
           <div className="points-preview">
             <span style={{ fontWeight: 700 }}>Points</span>
-            <span className="big num">{formatPoints(points)}</span>
+            <span className="big num">{formatPoints(addsPoints)}</span>
           </div>
+          {sameDayAmount > 0 && (
+            <p className="hint">
+              {sameDayAmount.toLocaleString('nb-NO')} steps already logged that day, so the day's total
+              is {(sameDayAmount + amount).toLocaleString('nb-NO')}.
+            </p>
+          )}
           {type?.dailyCap != null && (
             <p className="hint">{type.name} counts for max {formatPoints(type.dailyCap)} pts per day, however long the session.</p>
           )}
@@ -217,7 +248,7 @@ export default function LogActivity() {
       <TopBar back={null} title={id ? 'Edit activity' : 'Log activity'} />
       {id && loading ? <Loading />
         : id && !existing ? <p className="empty">Activity not found.</p>
-        : <LogForm key={existing?.id || 'new'} existing={existing} customTypes={userDoc.customTypes || []} user={user} />}
+        : <LogForm key={existing?.id || 'new'} existing={existing} customTypes={userDoc.customTypes || []} user={user} myActivities={list} />}
     </>
   );
 }

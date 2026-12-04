@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekStart, isoWeek, addDays, daysLeftInWeek, firstMondayOfIsoYear } from './week.js';
-import { calcPoints, formatAmount, ACTIVITY_TYPES } from './activities.js';
+import { calcPoints, formatAmount, ACTIVITY_TYPES, stepsPoints, applyDailyCaps } from './activities.js';
 import { groupStandings } from './standings.js';
 
 test('weeks run Monday to Sunday', () => {
@@ -93,4 +93,28 @@ test('weight lifting counts max 7.5 pts per person per day', () => {
   const s = groupStandings(group, acts, { today: '2026-12-02' });
   assert.equal(s.members[0].weeks[0].points, 21.25);
   assert.equal(s.members[0].weeks[0].penalty, 2875);
+});
+
+test('steps: 0 below 15k, 15k = 5, +2.5 per full 5k, summed per day', () => {
+  assert.equal(stepsPoints(14999), 0);
+  assert.equal(stepsPoints(15000), 5);
+  assert.equal(stepsPoints(19999), 5);
+  assert.equal(stepsPoints(20000), 7.5);
+  assert.equal(stepsPoints(29999), 10);
+  assert.equal(stepsPoints(31000), 12.5);
+  const acts = applyDailyCaps([
+    { uid: 'j', date: '2026-12-03', type: 'steps', amount: 10000, points: 0, createdAt: { seconds: 1 } },
+    { uid: 'j', date: '2026-12-03', type: 'steps', amount: 10000, points: 0, createdAt: { seconds: 2 } },
+    { uid: 'j', date: '2026-12-04', type: 'steps', amount: 12000, points: 0, createdAt: { seconds: 3 } },
+  ]);
+  assert.deepEqual(acts.map((a) => a.counted), [0, 7.5, 0]);
+});
+
+test('skateboarding caps at 7.5 per day, BJJ does not', () => {
+  const acts = applyDailyCaps([
+    { uid: 'j', date: '2026-12-03', type: 'skateboarding', points: 15, createdAt: { seconds: 1 } },
+    { uid: 'j', date: '2026-12-03', type: 'bjj', points: 15, createdAt: { seconds: 2 } },
+    { uid: 'j', date: '2026-12-03', type: 'weights', points: 7.5, createdAt: { seconds: 3 } },
+  ]);
+  assert.deepEqual(acts.map((a) => a.counted), [7.5, 15, 7.5]);
 });

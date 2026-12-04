@@ -1,4 +1,13 @@
-// Built-in activities. unit 'km' is entered as distance, 'h' as a duration.
+// Steps: nothing below 15,000; 15,000 = 5 pts, then +2.5 for each full 5,000 more.
+export function stepsPoints(steps) {
+  const n = Math.floor(Number(steps) || 0);
+  if (n < 15000) return 0;
+  return 5 + 2.5 * Math.floor((n - 15000) / 5000);
+}
+
+// Built-in activities. unit 'km' is entered as distance, 'h' as a duration, 'steps' as a count.
+// dailyCap: max points per person per day. pointsFor + dailyTotal: points come from the
+// day's total amount (steps logged twice in a day are added up first).
 export const ACTIVITY_TYPES = [
   { key: 'running', name: 'Running', unit: 'km', pointsPerUnit: 1, icon: '🏃' },
   { key: 'walking', name: 'Walking', unit: 'km', pointsPerUnit: 1, icon: '🚶' },
@@ -10,7 +19,15 @@ export const ACTIVITY_TYPES = [
   { key: 'badminton', name: 'Badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🏸' },
   { key: 'football', name: 'Football', unit: 'h', pointsPerUnit: 7.5, icon: '⚽' },
   { key: 'swimming', name: 'Swimming', unit: 'h', pointsPerUnit: 10, icon: '🏊' },
+  { key: 'bjj', name: 'BJJ', unit: 'h', pointsPerUnit: 7.5, icon: '🥋' },
+  { key: 'skateboarding', name: 'Skateboarding', unit: 'h', pointsPerUnit: 7.5, icon: '🛹', dailyCap: 7.5 },
+  { key: 'steps', name: 'Steps', unit: 'steps', pointsFor: stepsPoints, dailyTotal: true, icon: '👟', rateLabel: '15k = 5, +2.5 / 5k' },
 ];
+
+export function pointsForType(type, amount) {
+  if (type?.pointsFor) return round2(type.pointsFor(amount));
+  return calcPoints(amount, type?.pointsPerUnit);
+}
 
 export const CUSTOM_KEY = 'custom';
 
@@ -19,9 +36,11 @@ export function getActivityType(key) {
 }
 
 /*
- * Apply per-day caps (weight lifting: max 7.5 pts per person per day).
- * Returns copies with `counted` = points that count toward targets. Sessions on the
- * same day fill the cap in the order they were logged.
+ * Apply per-day rules. Returns copies with `counted` = points that count toward targets.
+ * - dailyCap (weight lifting, skateboarding): max 7.5 pts per person per day; same-day
+ *   sessions fill the cap in the order they were logged.
+ * - dailyTotal (steps): points come from the day's total, so 10,000 + 10,000 steps on
+ *   one day count as 20,000 (7.5 pts), not two days below 15,000.
  */
 export function applyDailyCaps(activities) {
   const used = {};
@@ -29,10 +48,17 @@ export function applyDailyCaps(activities) {
     a.date.localeCompare(b.date) || ((a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)));
   const counted = new Map();
   for (const a of order) {
-    const cap = getActivityType(a.type)?.dailyCap;
+    const type = getActivityType(a.type);
+    const cap = type?.dailyCap;
     const pts = Number(a.points) || 0;
-    if (cap == null) { counted.set(a, pts); continue; }
     const k = `${a.uid}|${a.date}|${a.type}`;
+    if (type?.dailyTotal) {
+      const before = used[k] || 0;
+      used[k] = before + (Number(a.amount) || 0);
+      counted.set(a, round2(type.pointsFor(used[k]) - type.pointsFor(before)));
+      continue;
+    }
+    if (cap == null) { counted.set(a, pts); continue; }
     const left = Math.max(0, cap - (used[k] || 0));
     const c = Math.min(pts, left);
     used[k] = (used[k] || 0) + c;
@@ -77,6 +103,7 @@ export function formatAmount(amount, unit) {
     return `${m} min`;
   }
   const n = round2(amount).toLocaleString('nb-NO');
+  if (unit === 'steps') return `${Math.round(amount).toLocaleString('nb-NO')} steps`;
   return unit === 'km' ? `${n} km` : `${n} ${unit || ''}`.trim();
 }
 
