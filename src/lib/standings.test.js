@@ -110,11 +110,11 @@ test('steps: 0 below 15k, 15k = 5, +2.5 per full 5k, summed per day', () => {
   assert.deepEqual(acts.map((a) => a.counted), [0, 7.5, 0]);
 });
 
-test('skateboarding caps at 7.5 per day, BJJ does not', () => {
+test('skateboarding caps at 7.5 per day, BJJ at 10', () => {
   const acts = applyDailyCaps([
     { uid: 'j', date: '2026-12-03', type: 'skateboarding', points: 15, createdAt: { seconds: 1 } },
     { uid: 'j', date: '2026-12-03', type: 'bjj', points: 15, createdAt: { seconds: 2 } },
     { uid: 'j', date: '2026-12-03', type: 'weights', points: 7.5, createdAt: { seconds: 3 } },
   ]);
-  assert.deepEqual(acts.map((a) => a.counted), [7.5, 15, 7.5]);
+  assert.deepEqual(acts.map((a) => a.counted), [7.5, 10, 7.5]);
 });

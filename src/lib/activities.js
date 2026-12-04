@@ -19,7 +19,7 @@ export const ACTIVITY_TYPES = [
   { key: 'badminton', name: 'Badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🏸' },
   { key: 'football', name: 'Football', unit: 'h', pointsPerUnit: 7.5, icon: '⚽' },
   { key: 'swimming', name: 'Swimming', unit: 'h', pointsPerUnit: 10, icon: '🏊' },
-  { key: 'bjj', name: 'BJJ', unit: 'h', pointsPerUnit: 7.5, icon: '🥋' },
+  { key: 'bjj', name: 'BJJ', unit: 'h', pointsPerUnit: 7.5, icon: '🥋', dailyCap: 10 },
   { key: 'skateboarding', name: 'Skateboarding', unit: 'h', pointsPerUnit: 7.5, icon: '🛹', dailyCap: 7.5 },
   { key: 'steps', name: 'Steps', unit: 'steps', pointsFor: stepsPoints, dailyTotal: true, icon: '👟', rateLabel: '15k = 5, +2.5 / 5k' },
 ];

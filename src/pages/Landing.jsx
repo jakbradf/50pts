@@ -8,7 +8,7 @@ const RULES = [
   ['Weight lifting (max 7.5 pts a day)', '1 h = 7.5 pts'],
   ['Elliptical, racket sports, football', '1 h = 7.5 pts'],
   ['Swimming', '1 h = 10 pts'],
-  ['BJJ', '1 h = 7.5 pts'],
+  ['BJJ (max 10 pts a day)', '1 h = 7.5 pts'],
   ['Skateboarding (max 7.5 pts a day)', '1 h = 7.5 pts'],
   ['Steps', '15 000 = 5 pts, +2.5 per 5 000'],
 ];

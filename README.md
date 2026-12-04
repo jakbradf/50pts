@@ -14,7 +14,7 @@ Live: https://50pts.bradford.no
 | Weight lifting | 7.5 per hour, max 7.5 per day |
 | Elliptical, padel, tennis, badminton, football | 7.5 per hour |
 | Swimming | 10 per hour |
-| BJJ | 7.5 per hour |
+| BJJ | 7.5 per hour, max 10 per day |
 | Skateboarding | 7.5 per hour, max 7.5 per day |
 | Steps | 0 below 15,000; 15,000 = 5, then +2.5 per full 5,000 (per day) |
 | Custom | your own activity, metric and points per unit |
