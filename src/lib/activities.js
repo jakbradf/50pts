@@ -13,7 +13,7 @@ export const ACTIVITY_TYPES = [
   { key: 'walking', name: 'Walking', unit: 'km', pointsPerUnit: 1, icon: '🚶' },
   { key: 'cycling', name: 'Cycling', unit: 'km', pointsPerUnit: 0.5, icon: '🚴' },
   { key: 'weights', name: 'Weight lifting', unit: 'h', pointsPerUnit: 7.5, icon: '🏋️', dailyCap: 7.5 },
-  { key: 'elliptical', name: 'Elliptical', unit: 'h', pointsPerUnit: 7.5, icon: '⚙️' },
+  { key: 'elliptical', name: 'Elliptical', unit: 'h', pointsPerUnit: 10, icon: '⚙️' },
   { key: 'padel', name: 'Padel', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
   { key: 'tennis', name: 'Tennis', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
   { key: 'badminton', name: 'Badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🏸' },
