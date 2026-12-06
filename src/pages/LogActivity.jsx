@@ -53,6 +53,7 @@ function LogForm({ existing, customTypes, user, myActivities }) {
     unit = type.unit; ppu = type.pointsPerUnit; name = type.name;
     amount = type.unit === 'h' ? num(f.hours) + num(f.minutes) / 60 : type.unit === 'km' ? num(f.km) : num(f.cAmount);
     if (type.unit === 'steps') amount = Math.floor(amount);
+    if (type.unit === 'day') amount = 1;
   }
   // Steps add up per day: show what this entry adds on top of what's already logged that day.
   const sameDayAmount = type?.dailyTotal
@@ -106,7 +107,7 @@ function LogForm({ existing, customTypes, user, myActivities }) {
             <button key={t.key} className={`type-btn${f.typeKey === t.key ? ' active' : ''}`} onClick={() => set({ typeKey: t.key })}>
               <span className="ico">{t.icon}</span>
               <span className="nm">{t.name}</span>
-              <span className="rt">{t.rateLabel || `${formatPoints(t.pointsPerUnit)} / ${t.unit}`}{t.dailyCap != null ? `, max ${formatPoints(t.dailyCap)}/day` : ''}</span>
+              <span className="rt">{t.rateLabel || `${formatPoints(t.pointsPerUnit)} / ${t.unit}`}{t.dailyCap != null && t.unit !== 'day' ? `, max ${formatPoints(t.dailyCap)}/day` : ''}</span>
             </button>
           ))}
           <button className={`type-btn${isNewCustom ? ' active' : ''}`} onClick={() => set({ typeKey: CUSTOM_KEY })}>
@@ -221,7 +222,10 @@ function LogForm({ existing, customTypes, user, myActivities }) {
               is {(sameDayAmount + amount).toLocaleString('nb-NO')}.
             </p>
           )}
-          {type?.dailyCap != null && (
+          {type?.unit === 'day' && (
+            <p className="hint">A full day on the slopes counts as {formatPoints(type.pointsPerUnit)} pts. Skiing and snowboarding together count once per day.</p>
+          )}
+          {type?.dailyCap != null && type.unit !== 'day' && (
             <p className="hint">{type.name} counts for max {formatPoints(type.dailyCap)} pts per day, however long the session.</p>
           )}
           <button className="btn btn-primary btn-full" onClick={save} disabled={!valid}>

@@ -23,6 +23,7 @@ test('ISO weeks, including across New Year and DST', () => {
 test('points per activity match the rules', () => {
   const pts = Object.fromEntries(ACTIVITY_TYPES.map((t) => [t.key, t.pointsPerUnit]));
   assert.equal(calcPoints(10, pts.running), 10);
+  assert.equal(calcPoints(15, pts.xcski), 15);
   assert.equal(calcPoints(20, pts.cycling), 10);
   assert.equal(calcPoints(1, pts.weights), 7.5);
   assert.equal(calcPoints(1.5, pts.padel), 11.25);
@@ -117,4 +118,14 @@ test('skateboarding caps at 7.5 per day, BJJ at 10', () => {
     { uid: 'j', date: '2026-12-03', type: 'weights', points: 7.5, createdAt: { seconds: 3 } },
   ]);
   assert.deepEqual(acts.map((a) => a.counted), [7.5, 10, 7.5]);
+});
+
+test('alpine skiing and snowboarding: 5 pts per full day, shared daily cap', () => {
+  const acts = applyDailyCaps([
+    { uid: 'j', date: '2026-12-05', type: 'alpine', amount: 1, points: 5, createdAt: { seconds: 1 } },
+    { uid: 'j', date: '2026-12-05', type: 'snowboarding', amount: 1, points: 5, createdAt: { seconds: 2 } },
+    { uid: 'j', date: '2026-12-06', type: 'snowboarding', amount: 1, points: 5, createdAt: { seconds: 3 } },
+  ]);
+  assert.deepEqual(acts.map((a) => a.counted), [5, 0, 5]);
+  assert.equal(formatAmount(1, 'day'), 'Full day');
 });

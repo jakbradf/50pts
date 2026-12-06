@@ -3,13 +3,14 @@ import { signInWithGoogle } from '../firebase/auth';
 import { ACTIVITY_TYPES } from '../lib/activities';
 
 const RULES = [
-  ['Running & walking', '1 km = 1 pt'],
+  ['Running, walking, cross-country skiing', '1 km = 1 pt'],
   ['Cycling', '1 km = 0.5 pt'],
   ['Weight lifting (max 7.5 pts a day)', '1 h = 7.5 pts'],
   ['Racket sports, football', '1 h = 7.5 pts'],
-  ['Swimming, elliptical', '1 h = 10 pts'],
+  ['Swimming, elliptical, rowing', '1 h = 10 pts'],
   ['BJJ (max 10 pts a day)', '1 h = 7.5 pts'],
   ['Skateboarding (max 7.5 pts a day)', '1 h = 7.5 pts'],
+  ['Alpine skiing, snowboarding', 'full day = 5 pts'],
   ['Steps', '15 000 = 5 pts, +2.5 per 5 000'],
 ];
 

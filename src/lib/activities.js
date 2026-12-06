@@ -19,8 +19,13 @@ export const ACTIVITY_TYPES = [
   { key: 'badminton', name: 'Badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🏸' },
   { key: 'football', name: 'Football', unit: 'h', pointsPerUnit: 7.5, icon: '⚽' },
   { key: 'swimming', name: 'Swimming', unit: 'h', pointsPerUnit: 10, icon: '🏊' },
+  { key: 'rowing', name: 'Rowing', unit: 'h', pointsPerUnit: 10, icon: '🚣' },
   { key: 'bjj', name: 'BJJ', unit: 'h', pointsPerUnit: 7.5, icon: '🥋', dailyCap: 10 },
   { key: 'skateboarding', name: 'Skateboarding', unit: 'h', pointsPerUnit: 7.5, icon: '🛹', dailyCap: 7.5 },
+  { key: 'xcski', name: 'Cross-country skiing', unit: 'km', pointsPerUnit: 1, icon: '🎿' },
+  // A full day on the slopes = 5 pts; skiing and snowboarding share one 5-pt cap per day.
+  { key: 'alpine', name: 'Alpine skiing', unit: 'day', pointsPerUnit: 5, icon: '⛷️', dailyCap: 5, capGroup: 'slopes', rateLabel: '5 / full day' },
+  { key: 'snowboarding', name: 'Snowboarding', unit: 'day', pointsPerUnit: 5, icon: '🏂', dailyCap: 5, capGroup: 'slopes', rateLabel: '5 / full day' },
   { key: 'steps', name: 'Steps', unit: 'steps', pointsFor: stepsPoints, dailyTotal: true, icon: '👟', rateLabel: '15k = 5, +2.5 / 5k' },
 ];
 
@@ -51,7 +56,7 @@ export function applyDailyCaps(activities) {
     const type = getActivityType(a.type);
     const cap = type?.dailyCap;
     const pts = Number(a.points) || 0;
-    const k = `${a.uid}|${a.date}|${a.type}`;
+    const k = `${a.uid}|${a.date}|${type?.capGroup || a.type}`;
     if (type?.dailyTotal) {
       const before = used[k] || 0;
       used[k] = before + (Number(a.amount) || 0);
@@ -103,6 +108,7 @@ export function formatAmount(amount, unit) {
     return `${m} min`;
   }
   const n = round2(amount).toLocaleString('nb-NO');
+  if (unit === 'day') return amount === 1 ? 'Full day' : `${round2(amount)} days`;
   if (unit === 'steps') return `${Math.round(amount).toLocaleString('nb-NO')} steps`;
   return unit === 'km' ? `${n} km` : `${n} ${unit || ''}`.trim();
 }
