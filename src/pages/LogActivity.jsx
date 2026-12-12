@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useMyActivities, useUserDoc } from '../hooks/data';
 import { TopBar, Loading } from '../components/ui';
 import { saveActivity, deleteActivity, saveCustomTypes } from '../firebase/data';
-import { ACTIVITY_TYPES, CUSTOM_KEY, calcPoints, pointsForType, formatPoints, round2 } from '../lib/activities';
+import { ACTIVITY_TYPES, CUSTOM_KEY, getActivityType, calcPoints, pointsForType, formatPoints, round2 } from '../lib/activities';
 import { todayKey, addDays, dayLabel } from '../lib/week';
 
 const num = (v) => {
@@ -19,10 +19,10 @@ function initialState(existing) {
   }
   const isHours = existing.unit === 'h';
   const totalMin = Math.round(existing.amount * 60);
-  const builtIn = ACTIVITY_TYPES.some((t) => t.key === existing.type);
+  const builtIn = getActivityType(existing.type);
   return {
     date: existing.date,
-    typeKey: builtIn || existing.type?.startsWith('c_') ? existing.type : CUSTOM_KEY,
+    typeKey: builtIn ? builtIn.key : existing.type?.startsWith('c_') ? existing.type : CUSTOM_KEY,
     km: existing.unit === 'km' ? String(existing.amount) : '',
     hours: isHours ? String(Math.floor(totalMin / 60)) : '',
     minutes: isHours ? String(totalMin % 60) : '',
@@ -223,7 +223,7 @@ function LogForm({ existing, customTypes, user, myActivities }) {
             </p>
           )}
           {type?.unit === 'day' && (
-            <p className="hint">A full day on the slopes counts as {formatPoints(type.pointsPerUnit)} pts. Skiing and snowboarding together count once per day.</p>
+            <p className="hint">A full day on the slopes counts as {formatPoints(type.pointsPerUnit)} pts, max once per day.</p>
           )}
           {type?.dailyCap != null && type.unit !== 'day' && (
             <p className="hint">{type.name} counts for max {formatPoints(type.dailyCap)} pts per day, however long the session.</p>

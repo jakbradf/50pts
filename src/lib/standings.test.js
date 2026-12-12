@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekStart, isoWeek, addDays, daysLeftInWeek, firstMondayOfIsoYear } from './week.js';
-import { calcPoints, formatAmount, ACTIVITY_TYPES, stepsPoints, applyDailyCaps } from './activities.js';
+import { calcPoints, formatAmount, ACTIVITY_TYPES, getActivityType, stepsPoints, applyDailyCaps } from './activities.js';
 import { groupStandings } from './standings.js';
 
 test('weeks run Monday to Sunday', () => {
@@ -26,7 +26,7 @@ test('points per activity match the rules', () => {
   assert.equal(calcPoints(15, pts.xcski), 15);
   assert.equal(calcPoints(20, pts.cycling), 10);
   assert.equal(calcPoints(1, pts.weights), 7.5);
-  assert.equal(calcPoints(1.5, pts.padel), 11.25);
+  assert.equal(calcPoints(1.5, pts.racket), 11.25);
   assert.equal(calcPoints(0.75, pts.swimming), 7.5);
   assert.equal(formatAmount(1.5, 'h'), '1 h 30 min');
   assert.equal(formatAmount(0.75, 'h'), '45 min');
@@ -120,7 +120,14 @@ test('skateboarding caps at 7.5 per day, BJJ at 10', () => {
   assert.deepEqual(acts.map((a) => a.counted), [7.5, 10, 7.5]);
 });
 
-test('alpine skiing and snowboarding: 5 pts per full day, shared daily cap', () => {
+test('merged types: old walking/padel/tennis/badminton/snowboarding entries count as the merged type', () => {
+  assert.equal(getActivityType('walking').key, 'running');
+  for (const k of ['padel', 'tennis', 'badminton']) assert.equal(getActivityType(k).key, 'racket');
+  assert.equal(getActivityType('snowboarding').key, 'alpine');
+  assert.equal(getActivityType('nope'), null);
+});
+
+test('alpine skiing / snowboarding: 5 pts per full day, max once per day (old snowboarding entries included)', () => {
   const acts = applyDailyCaps([
     { uid: 'j', date: '2026-12-05', type: 'alpine', amount: 1, points: 5, createdAt: { seconds: 1 } },
     { uid: 'j', date: '2026-12-05', type: 'snowboarding', amount: 1, points: 5, createdAt: { seconds: 2 } },

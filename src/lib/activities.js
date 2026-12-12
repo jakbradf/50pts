@@ -9,14 +9,11 @@ export function stepsPoints(steps) {
 // dailyCap: max points per person per day. pointsFor + dailyTotal: points come from the
 // day's total amount (steps logged twice in a day are added up first).
 export const ACTIVITY_TYPES = [
-  { key: 'running', name: 'Running', unit: 'km', pointsPerUnit: 1, icon: '🏃' },
-  { key: 'walking', name: 'Walking', unit: 'km', pointsPerUnit: 1, icon: '🚶' },
+  { key: 'running', name: 'Running / walking', unit: 'km', pointsPerUnit: 1, icon: '🏃' },
   { key: 'cycling', name: 'Cycling', unit: 'km', pointsPerUnit: 0.5, icon: '🚴' },
   { key: 'weights', name: 'Weight lifting', unit: 'h', pointsPerUnit: 7.5, icon: '🏋️', dailyCap: 7.5 },
   { key: 'elliptical', name: 'Elliptical', unit: 'h', pointsPerUnit: 10, icon: '⚙️' },
-  { key: 'padel', name: 'Padel', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
-  { key: 'tennis', name: 'Tennis', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
-  { key: 'badminton', name: 'Badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🏸' },
+  { key: 'racket', name: 'Tennis / padel / badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
   { key: 'football', name: 'Football', unit: 'h', pointsPerUnit: 7.5, icon: '⚽' },
   { key: 'swimming', name: 'Swimming', unit: 'h', pointsPerUnit: 10, icon: '🏊' },
   { key: 'rowing', name: 'Rowing', unit: 'h', pointsPerUnit: 10, icon: '🚣' },
@@ -24,9 +21,8 @@ export const ACTIVITY_TYPES = [
   { key: 'bjj', name: 'BJJ', unit: 'h', pointsPerUnit: 7.5, icon: '🥋', dailyCap: 10 },
   { key: 'skateboarding', name: 'Skateboarding', unit: 'h', pointsPerUnit: 7.5, icon: '🛹', dailyCap: 7.5 },
   { key: 'xcski', name: 'Cross-country skiing', unit: 'km', pointsPerUnit: 1, icon: '🎿' },
-  // A full day on the slopes = 5 pts; skiing and snowboarding share one 5-pt cap per day.
-  { key: 'alpine', name: 'Alpine skiing', unit: 'day', pointsPerUnit: 5, icon: '⛷️', dailyCap: 5, capGroup: 'slopes', rateLabel: '5 / full day' },
-  { key: 'snowboarding', name: 'Snowboarding', unit: 'day', pointsPerUnit: 5, icon: '🏂', dailyCap: 5, capGroup: 'slopes', rateLabel: '5 / full day' },
+  // A full day on the slopes = 5 pts, max once per day.
+  { key: 'alpine', name: 'Alpine skiing / snowboarding', unit: 'day', pointsPerUnit: 5, icon: '⛷️', dailyCap: 5, rateLabel: '5 / full day' },
   { key: 'steps', name: 'Steps', unit: 'steps', pointsFor: stepsPoints, dailyTotal: true, icon: '👟', rateLabel: '15k = 5, +2.5 / 5k' },
 ];
 
@@ -37,13 +33,24 @@ export function pointsForType(type, amount) {
 
 export const CUSTOM_KEY = 'custom';
 
+// Types that were merged into another. Activities already logged with these keys keep
+// their stored name but count (and share daily caps) as the merged type.
+export const MERGED_TYPES = {
+  walking: 'running',
+  padel: 'racket',
+  tennis: 'racket',
+  badminton: 'racket',
+  snowboarding: 'alpine',
+};
+
 export function getActivityType(key) {
-  return ACTIVITY_TYPES.find((t) => t.key === key) || null;
+  const k = MERGED_TYPES[key] || key;
+  return ACTIVITY_TYPES.find((t) => t.key === k) || null;
 }
 
 /*
  * Apply per-day rules. Returns copies with `counted` = points that count toward targets.
- * - dailyCap (weight lifting, skateboarding): max 7.5 pts per person per day; same-day
+ * - dailyCap (weight lifting, skateboarding, BJJ, alpine): max pts per person per day; same-day
  *   sessions fill the cap in the order they were logged.
  * - dailyTotal (steps): points come from the day's total, so 10,000 + 10,000 steps on
  *   one day count as 20,000 (7.5 pts), not two days below 15,000.
@@ -57,7 +64,7 @@ export function applyDailyCaps(activities) {
     const type = getActivityType(a.type);
     const cap = type?.dailyCap;
     const pts = Number(a.points) || 0;
-    const k = `${a.uid}|${a.date}|${type?.capGroup || a.type}`;
+    const k = `${a.uid}|${a.date}|${type?.key || a.type}`;
     if (type?.dailyTotal) {
       const before = used[k] || 0;
       used[k] = before + (Number(a.amount) || 0);

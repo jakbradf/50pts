@@ -16,7 +16,7 @@ Live: https://50pts.bradford.no
 | Swimming, elliptical, rowing, circuit training | 10 per hour |
 | BJJ | 7.5 per hour, max 10 per day |
 | Skateboarding | 7.5 per hour, max 7.5 per day |
-| Alpine skiing, snowboarding | 5 per full day (max 5 per day for the two combined) |
+| Alpine skiing / snowboarding | 5 per full day, max 5 per day |
 | Steps | 0 below 15,000; 15,000 = 5, then +2.5 per full 5,000 (per day) |
 | Custom | your own activity, metric and points per unit |
 
