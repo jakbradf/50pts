@@ -13,7 +13,7 @@ Live: https://50pts.bradford.no
 | Cycling | 0.5 per km |
 | Weight lifting | 7.5 per hour, max 7.5 per day |
 | Padel, tennis, badminton, football | 7.5 per hour |
-| Swimming, elliptical, rowing | 10 per hour |
+| Swimming, elliptical, rowing, circuit training | 10 per hour |
 | BJJ | 7.5 per hour, max 10 per day |
 | Skateboarding | 7.5 per hour, max 7.5 per day |
 | Alpine skiing, snowboarding | 5 per full day (max 5 per day for the two combined) |
