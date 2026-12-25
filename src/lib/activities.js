@@ -15,6 +15,7 @@ export const ACTIVITY_TYPES = [
   { key: 'elliptical', name: 'Elliptical', unit: 'h', pointsPerUnit: 10, icon: '⚙️' },
   { key: 'racket', name: 'Tennis / padel / badminton', unit: 'h', pointsPerUnit: 7.5, icon: '🎾' },
   { key: 'football', name: 'Football', unit: 'h', pointsPerUnit: 7.5, icon: '⚽' },
+  { key: 'dancing', name: 'Dancing', unit: 'h', pointsPerUnit: 7.5, icon: '💃' },
   { key: 'swimming', name: 'Swimming', unit: 'h', pointsPerUnit: 10, icon: '🏊' },
   { key: 'rowing', name: 'Rowing', unit: 'h', pointsPerUnit: 10, icon: '🚣' },
   { key: 'circuit', name: 'Circuit training', unit: 'h', pointsPerUnit: 10, icon: '🤸' },
