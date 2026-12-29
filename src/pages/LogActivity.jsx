@@ -91,12 +91,21 @@ function LogForm({ existing, customTypes, user, myActivities }) {
   return (
     <main className="page">
       <section className="stack">
-        <span className="label">When</span>
+        <div className="row-between">
+          <span className="label">When</span>
+          {/* Chip with an invisible native date input on top: tapping it opens the calendar.
+              Shows the picked date once one outside the last 7 days is chosen. */}
+          <label className={`chip chip-date${days.includes(f.date) ? '' : ' active'}`}>
+            📅 {days.includes(f.date) ? 'Pick a date' : dayLabel(f.date)}
+            <input type="date" value={f.date} max={todayKey()} aria-label="Pick a date"
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* opens natively on tap */ } }}
+              onChange={(e) => e.target.value && set({ date: e.target.value })} />
+          </label>
+        </div>
         <div className="chips">
           {days.map((d) => (
             <button key={d} className={`chip${f.date === d ? ' active' : ''}`} onClick={() => set({ date: d })}>{dayLabel(d)}</button>
           ))}
-          <input type="date" className="chip" value={f.date} max={todayKey()} onChange={(e) => e.target.value && set({ date: e.target.value })} aria-label="Other date" />
         </div>
       </section>
 
@@ -229,7 +238,7 @@ function LogForm({ existing, customTypes, user, myActivities }) {
             <p className="hint">{type.name} counts for max {formatPoints(type.dailyCap)} pts per day, however long the session.</p>
           )}
           <button className="btn btn-primary btn-full" onClick={save} disabled={!valid}>
-            {existing ? 'Save changes' : 'Save activity'}
+            {existing ? 'Save changes' : 'Save activity'} · {dayLabel(f.date)}
           </button>
           {existing && <button className="btn btn-danger btn-full" onClick={remove}>Delete activity</button>}
         </>
